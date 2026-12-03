@@ -276,6 +276,8 @@ class ModelSystem:
                 self.event_handler.on_time_period_assigned("last", ap, impedance[tp], tp, impedance)
         if is_end_assignment:
             self.ass_model.aggregate_results(self.resultdata)
+        elif zone_param.calibrate_noise_population_factors:
+            self.ass_model.aggregate_noise_volumes()
         gap = self.dtm.init_demand_and_get_gaps()
         self.event_handler.on_base_demand_assigned(impedance)
         if is_end_assignment:

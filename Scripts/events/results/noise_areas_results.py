@@ -32,6 +32,90 @@ class NoiseAreasResults(ModelSystemEventListener):
                                     assignment_model: 'AssignmentModel', 
                                     name: str) -> None:
         self.ms = model_system
+
+    def on_base_demand_assigned(self, impedance) -> None:
+        self.noise_population_factors = pd.DataFrame.from_dict(
+            zone_param.pop_share_per_noise_area, orient="index")
+        if not zone_param.calibrate_noise_population_factors:
+            return
+
+        base_data = self.ms.zdata_base
+        noise_area_values = self.ms.ass_model.calc_noise()
+        noise_area_bands = self._exclusive_noise_areas(noise_area_values)
+        if not any(area.sum() > 0 for area in noise_area_bands.values()):
+            log.warn(
+                "Noise population calibration skipped because the base "
+                "assignment produced no noise areas; hard-coded factors remain in use.")
+            return
+
+        base_population = ArrayAggregator(base_data.zone_numbers).aggregate(
+            base_data["population"])
+        noise_population_factors = self.noise_population_factors.copy()
+        for area, group in zone_param.noise_population_factor_groups.items():
+            if group == "muu_paakaupunkiseutu" and area != "peripheral":
+                continue
+            if group == "helsinki" and area != "helsinki_cbd":
+                continue
+            group_targets = zone_param.noise_population_targets[group]
+            calibration_areas = zone_param.noise_population_calibration_areas[group]
+            for noise_level, target_population in group_targets.items():
+                if group == "helsinki":
+                    for calibration_area in calibration_areas:
+                        share = (
+                            zone_param.noise_population_helsinki_cbd_share
+                            if calibration_area == "helsinki_cbd"
+                            else 1 - zone_param.noise_population_helsinki_cbd_share)
+                        target_area_population = target_population * share
+                        modeled_area_population = (
+                            noise_area_bands[noise_level].loc[calibration_area]
+                            * base_population.loc[calibration_area])
+                        if modeled_area_population <= 0:
+                            if target_area_population > 0:
+                                raise ValueError(
+                                    "Base noise exposure must be positive for {} {}"
+                                    .format(calibration_area, noise_level))
+                            factor = 0.0
+                        else:
+                            factor = target_area_population / modeled_area_population
+                        noise_population_factors.at[
+                            calibration_area, noise_level] = factor
+                    continue
+                else:
+                    modeled_area_population = sum(
+                        noise_area_bands[noise_level].loc[area_name]
+                        * base_population.loc[area_name]
+                        for area_name in calibration_areas)
+                if modeled_area_population <= 0:
+                    if target_population > 0:
+                        raise ValueError(
+                            "Base noise exposure must be positive for {} {}"
+                            .format(group, noise_level))
+                    factor = 0.0
+                else:
+                    factor = target_population / modeled_area_population
+                noise_population_factors.at[area, noise_level] = factor
+
+        for area, target_population in zone_param.noise_population_55_plus_targets.items():
+            current_population = sum(
+                noise_area_bands[noise_level].loc[area]
+                * base_population.loc[area]
+                * noise_population_factors.at[area, noise_level]
+                for noise_level in zone_param.noise_population_levels
+                if noise_level != "50_54")
+            if current_population <= 0:
+                raise ValueError(
+                    "Base noise exposure must be positive for {} at 55 dB+"
+                    .format(area))
+            scale = target_population / current_population
+            for noise_level in zone_param.noise_population_levels:
+                if noise_level != "50_54":
+                    noise_population_factors.at[area, noise_level] *= scale
+        self.noise_population_factors = noise_population_factors
+
+        for noise_level in self.noise_population_factors.columns:
+            self.ms.resultdata.print_data(
+                self.noise_population_factors[noise_level],
+                "noise_population_factors.txt", noise_level)
     
     def on_iteration_complete(self, iteration: Union[str, int], impedance: Dict[str, Dict[str, np.ndarray]], gap: Dict[str, float]):
         if iteration=="last":
@@ -111,11 +195,11 @@ class NoiseAreasResults(ModelSystemEventListener):
         population = area_aggregator.aggregate(
             self.ms.zdata_forecast["population"]
         )
-        conversion = pd.Series(zone_param.pop_share_per_noise_area)
+        conversion = self.noise_population_factors
         selected_areas = list(zone_param.noise_calibration_areas)
         # Calibration targets cover all five bands at 55 dB and above.
         population_by_band = (
-            conversion * exclusive_areas[band] * population
+            conversion[band] * exclusive_areas[band] * population
             for band in (
                 "55_59",
                 "60_64",
@@ -186,9 +270,8 @@ class NoiseAreasResults(ModelSystemEventListener):
             )
         ar = ArrayAggregator(self.ms.zdata_forecast.zone_numbers)
         pop = ar.aggregate(self.ms.zdata_forecast["population"])
-        conversion = pd.Series(zone_param.pop_share_per_noise_area)
         noise_population = {
-            band: conversion * area * pop
+            band: self.noise_population_factors[band] * area * pop
             for band, area in exclusive_areas.items()
         }
         noise_pop_total = sum(noise_population.values())

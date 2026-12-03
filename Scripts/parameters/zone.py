@@ -278,14 +278,109 @@ helsinki_cbd = (
 )
 savu_intervals = (-88.77957,-86.55685,-84.52870,-80.08194,-75.85278,-70.95986,9999)
 tour_length_intervals = (0, 1, 3, 5, 10, 20, 30, 40, float("inf"))
-# Population in noise zones as share of total area population as function only of zone area
+noise_population_levels = (
+    "50_54", "55_59", "60_64", "65_69", "70_74", "75_plus")
+
+# Set to True only when running a scenario to calibrate these factors.
+calibrate_noise_population_factors = False
+
 pop_share_per_noise_area = {
-    "helsinki_cbd": 0.057446589,
-    "helsinki_other": 0.016258403,
-    "espoo_vant_kau": 0.004377058,
-    "surround_train": 0.003477061,
-    "surround_other": 0.002512424,
-    "peripheral": 0,  # Not calculated
+    "helsinki_cbd": {
+        "50_54": 0.02882,
+        "55_59": 0.05004,
+        "60_64": 0.06506,
+        "65_69": 0.07216,
+        "70_74": 0.02020,
+        "75_plus": 0.00001,
+    },
+    "helsinki_other": {
+        "50_54": 0.00554,
+        "55_59": 0.00982,
+        "60_64": 0.01679,
+        "65_69": 0.02141,
+        "70_74": 0.00209,
+        "75_plus": 0.00001,
+    },
+    "espoo_vant_kau": {
+        "50_54": 0.00215,
+        "55_59": 0.00318,
+        "60_64": 0.00370,
+        "65_69": 0.00189,
+        "70_74": 0.00015,
+        "75_plus": 0.00001,
+    },
+    "surround_train": {
+        "50_54": 0.00200,
+        "55_59": 0.00444,
+        "60_64": 0.00457,
+        "65_69": 0.00486,
+        "70_74": 0.00017,
+        "75_plus": 0.00001,
+    },
+    "surround_other": {
+        "50_54": 0.00141,
+        "55_59": 0.00359,
+        "60_64": 0.00372,
+        "65_69": 0.00396,
+        "70_74": 0.00013,
+        "75_plus": 0.00001,
+    },
+    "peripheral": {
+        "50_54": 0.00000,
+        "55_59": 0.00000,
+        "60_64": 0.00000,
+        "65_69": 0.00000,
+        "70_74": 0.00000,
+        "75_plus": 0.00000,
+    },
+}
+
+# 2022 target population counts by noise level.
+noise_population_targets = {
+    "helsinki": {
+        "55_59": 118076,
+        "60_64": 90426,
+        "65_69": 45922,
+        "70_74": 2117,
+        "75_plus": 0,
+    },
+    "espoo_vantaa_kauniainen": {
+        "55_59": 93199,
+        "60_64": 49665,
+        "65_69": 10447,
+        "70_74": 392,
+        "75_plus": 26,
+    },
+    "muu_paakaupunkiseutu": {
+        "55_59": 211275,
+        "60_64": 140091,
+        "65_69": 56369,
+        "70_74": 2509,
+        "75_plus": 26,
+    },
+}
+
+noise_population_helsinki_cbd_share = 0.35
+
+noise_population_55_plus_targets = {
+    "surround_train": 50000,
+    "surround_other": 25000,
+}
+
+noise_population_factor_groups = {
+    "helsinki_cbd": "helsinki",
+    "helsinki_other": "helsinki",
+    "espoo_vant_kau": "espoo_vantaa_kauniainen",
+    "surround_train": "muu_paakaupunkiseutu",
+    "surround_other": "muu_paakaupunkiseutu",
+    "peripheral": "muu_paakaupunkiseutu",
+}
+
+noise_population_calibration_areas = {
+    "helsinki": ("helsinki_cbd", "helsinki_other"),
+    "espoo_vantaa_kauniainen": ("espoo_vant_kau",),
+    "muu_paakaupunkiseutu": (
+        "helsinki_cbd", "helsinki_other", "espoo_vant_kau"),
 }
 
 # Noise attenuation settings used by EmmeAssignmentModel.calc_noise.

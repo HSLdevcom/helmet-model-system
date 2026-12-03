@@ -240,6 +240,24 @@ class EmmeAssignmentModel(AssignmentModel):
                 faulty_kela_code_nodes)
             log.warn(s)
 
+    def aggregate_noise_volumes(self):
+        """Aggregate base-assignment vehicle volumes before noise calibration."""
+        day_network = self.day_scenario.get_network()
+        period_networks = {
+            ap.name: ap.emme_scenario.get_network()
+            for ap in self.assignment_periods
+        }
+        for attr in (
+            "car_work", "car_leisure", "van", "truck", "trailer_truck"
+        ):
+            self._link_24h(
+                attr,
+                day_network=day_network,
+                period_networks=period_networks,
+                publish=False,
+            )
+        self.day_scenario.publish_network(day_network)
+
     def calc_transit_cost(self, 
                           fares: TransitFareZoneSpecification, 
                           peripheral_cost: 'numpy.ndarray', 
