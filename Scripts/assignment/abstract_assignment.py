@@ -39,6 +39,9 @@ class AssignmentModel:
     ):
         pass
 
+    def aggregate_noise_volumes(self):
+        pass
+
     @abstractmethod
     def prepare_network(self, car_dist_unit_cost=None, fixed_network=False):
         pass
