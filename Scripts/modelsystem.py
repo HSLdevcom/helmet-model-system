@@ -1,5 +1,4 @@
 from pathlib import Path
-import threading
 from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 import os
@@ -393,38 +392,40 @@ class ModelSystem:
         return int_demand
 
     def _distribute_sec_dests(self, purpose, mode, impedance):
-        threads = []
-        demand = []
         nr_threads = param.performance_settings["number_of_processors"]
         if nr_threads == "max":
             nr_threads = multiprocessing.cpu_count()
         elif nr_threads <= 0:
             nr_threads = 1
         bounds = next(iter(purpose.sources)).bounds
-        for i in range(nr_threads):
-            # Take a range of origins, for which this thread
-            # will calculate secondary destinations
-            origs = range(i, bounds.stop - bounds.start, nr_threads)
-            # Results will be saved in a temp dtm, to avoid memory clashes
-            dtm = dt.DepartureTimeModel(
-                self.ass_model.nr_zones, self.ass_model.time_periods)
-            demand.append(dtm)
-            thread = threading.Thread(
-                target=self._distribute_tours,
-                args=(dtm, purpose, mode, impedance, origs))
-            threads.append(thread)
-            thread.start()
-        for thread in threads:
-            thread.join()
-        for dtm in demand:
+        with ThreadPoolExecutor(max_workers=nr_threads) as executor:
+            futures = [
+                executor.submit(
+                    self._distribute_tours, purpose, mode, impedance,
+                    range(i, bounds.stop - bounds.start, nr_threads))
+                for i in range(nr_threads)
+            ]
+            # Collect every result before merging, so worker failures propagate
+            # without adding a partial set of results to the model system.
+            results = [future.result() for future in futures]
+        # Merge worker-local arrays in submission order, independently of
+        # thread scheduling.
+        for dtm, attraction_totals in results:
+            purpose.attracted_tours[mode] += attraction_totals
             for tp in dtm.demand:
                 for ass_class in dtm.demand[tp]:
                     self.dtm.demand[tp][ass_class] += dtm.demand[tp][ass_class]
 
-    def _distribute_tours(self, container, purpose, mode, impedance, origs):
+    def _distribute_tours(self, purpose, mode, impedance, origs):
+        container = dt.DepartureTimeModel(
+            self.ass_model.nr_zones, self.ass_model.time_periods)
+        attraction_totals = numpy.zeros_like(purpose.attracted_tours[mode])
         for orig in origs:
-            demand = purpose.distribute_tours(mode, impedance[mode], orig)
+            demand = purpose.distribute_tours(
+                mode, impedance[mode], orig,
+                attraction_totals=attraction_totals)
             container.add_demand(demand)
+        return container, attraction_totals
 
     def _update_ratios(self, impedance, tp):
         """Calculate time and cost ratios.
