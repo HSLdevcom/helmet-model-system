@@ -263,7 +263,8 @@ class SecDestPurpose(Purpose):
         for mode in self.model.dest_choice_param:
             self.tours[mode] = self.gen_model.get_tours(mode)
 
-    def distribute_tours(self, mode, impedance, orig, orig_offset=0):
+    def distribute_tours(self, mode, impedance, orig, orig_offset=0,
+                         attraction_totals=None):
         """Decide the secondary destinations for all tours (generated 
         earlier) starting from one specific zone.
         
@@ -277,6 +278,9 @@ class SecDestPurpose(Purpose):
             The relative zone index from which these tours origin
         orig_offset : int (optional)
             Absolute zone index of orig is orig_offset + orig
+        attraction_totals : numpy.ndarray (optional)
+            Worker-local attraction totals for all zones. If omitted,
+            update this purpose's totals (for sequential callers only).
 
         Returns
         -------
@@ -293,6 +297,7 @@ class SecDestPurpose(Purpose):
             # the sole destination with largest demand is picked
             dests = [generation.argmax()]
             generation.fill(0)
+            # Preserve the legacy zero-demand fallback for compatibility.
             generation[dests] = generation.sum()
         else:
             generation[dests] *= generation.sum() / generation[dests].sum()
@@ -300,7 +305,9 @@ class SecDestPurpose(Purpose):
         prob = self.calc_prob(mode, impedance, orig, dests)
         demand = numpy.zeros_like(impedance["time"])
         demand[dests, :] = (prob * generation[dests]).T
-        self.attracted_tours[mode][self.bounds] += demand.sum(0)
+        if attraction_totals is None:
+            attraction_totals = self.attracted_tours[mode]
+        attraction_totals[self.bounds] += demand.sum(0)
         return Demand(self, mode, demand, orig_offset + orig)
 
     def calc_prob(self, mode, impedance, orig, dests):
