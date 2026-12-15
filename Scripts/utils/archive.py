@@ -14,20 +14,20 @@ _SKIP_DIRS = {".git", ".pytest_cache", ".vscode", "__pycache__"}
 _SKIP_FILES = {".env"}
 
 
-def _add_tree(archive, source, prefix, excluded_dir=None):
+def _add_tree(archive, source, prefix, excluded_dirs=()):
     """Add a directory without caches or generated test results."""
     source = Path(source).resolve()
-    excluded_dir = Path(excluded_dir).resolve() if excluded_dir else None
-    if excluded_dir is not None and not excluded_dir.is_relative_to(source):
-        excluded_dir = None
+    excluded_dirs = [Path(path).resolve() for path in excluded_dirs]
+    excluded_dirs = [path for path in excluded_dirs if path.is_relative_to(source)]
     for root, dirs, files in os.walk(source):
         root = Path(root)
         dirs[:] = [name for name in dirs
                    if name not in _SKIP_DIRS
-                   and not (excluded_dir is not None
-                            and (root / name).is_relative_to(excluded_dir))
+                   and not any((root / name).is_relative_to(path)
+                               for path in excluded_dirs)
                    and (root / name).relative_to(source).as_posix()
-                   != "Scripts/tests/test_data/Results"]
+                   not in {"Scripts/tests/test_data/Results",
+                           "Scripts/tests/test_data/Base_input_data"}]
         for name in files:
             if (name in _SKIP_FILES or name.endswith(".pyc")
                     or Path(name).suffix.lower() in {".emp", ".log"}
@@ -51,9 +51,10 @@ def archive_run(args, source_root):
         temp_path = Path(temp_file.name)
     try:
         with ZipFile(temp_path, "w", compression=ZIP_DEFLATED) as archive:
-            _add_tree(archive, source_root, "model-system", excluded_results)
-            _add_tree(archive, args.baseline_data_path, "inputs/baseline", excluded_results)
-            _add_tree(archive, args.forecast_data_path, "inputs/forecast", excluded_results)
+            _add_tree(archive, source_root, "model-system",
+                      (excluded_results, args.baseline_data_path))
+            _add_tree(archive, args.forecast_data_path, "inputs/forecast",
+                      (excluded_results,))
             archive.writestr("manifest.json", json.dumps({
                 "archived_at": datetime.now().astimezone().isoformat(),
                 "source_root": str(source_root),
