@@ -11,7 +11,8 @@ from datatypes.person import Person
 import utils.log as log
 import parameters.zone as param
 from datatypes.purpose import TourPurpose, SecDestPurpose
-from models import car_use, linear, tour_combinations
+from models import car_use, tour_combinations
+from models.income import IncomeModel
 
 
 
@@ -62,10 +63,10 @@ class DemandModel:
             param.municipalities["Espoo"][0])
         bounds = (self.bounds.start, first_not_helsinki, self.bounds.stop)
         self._income_models = [
-            linear.IncomeModel(
+            IncomeModel(
                 self.zone_data, slice(*bounds[-2:]),
                 self.resultdata, param.age_groups, is_helsinki=False),
-            linear.IncomeModel(
+            IncomeModel(
                 self.zone_data, slice(*bounds[:2]),
                 self.resultdata, param.age_groups, is_helsinki=True),
         ]

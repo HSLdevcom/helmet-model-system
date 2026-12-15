@@ -26,7 +26,7 @@ from datatypes.purpose import SecDestPurpose
 from datatypes.person import Person
 from datatypes.tour import Tour
 from transform.impedance_transformer import ImpedanceTransformer
-from models.linear import CarDensityModel
+from models.car_density import CarDensityModel
 from events.event_handler import EventHandler
 import parameters.assignment as param
 import parameters.zone as zone_param
