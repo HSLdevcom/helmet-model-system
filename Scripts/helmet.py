@@ -6,6 +6,7 @@ from glob import glob
 
 import utils.config
 import utils.log as log
+from utils.archive import archive_run
 from assignment.emme_assignment import EmmeAssignmentModel
 from assignment.mock_assignment import MockAssignmentModel
 from events.event_handler import EventHandler
@@ -95,6 +96,10 @@ def main(args):
         raise NameError(
             "Forecast data directory '{}' does not exist.".format(
                 forecast_zonedata_path))
+
+    if getattr(args, "archive_run", True):
+        archive_path = archive_run(args, Path(__file__).resolve().parent.parent)
+        log.info(f"Archived model system and inputs to {archive_path}")
     
     estimation_data_path = None
     if args.export_estimation_data:
@@ -274,6 +279,13 @@ if __name__ == "__main__":
         "--log-format",
         choices={"TEXT", "JSON"},
         default=config.LOG_FORMAT,
+    )
+    parser.add_argument(
+        "--no-archive-run",
+        dest="archive_run",
+        action="store_false",
+        default=True,
+        help="Skip the default archive of model code and inputs in the scenario results folder.",
     )
     # HELMET scenario metadata
     parser.add_argument(
