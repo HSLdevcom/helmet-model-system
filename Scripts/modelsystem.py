@@ -488,7 +488,25 @@ class AgentModelSystem(ModelSystem):
         can be EmmeAssignmentModel or MockAssignmentModel
     name : str
         Name of scenario, used for results subfolder
+    fixed_agent_seeds : bool
+        Repeat agent choices and income draws across runs when enabled
     """
+
+    def __init__(self,
+                 zone_data_path: str,
+                 base_zone_data_path: str,
+                 base_matrices_path: str,
+                 results_path: str,
+                 assignment_model: AssignmentModel,
+                 name: str,
+                 event_handler: EventHandler,
+                 estimation_data_path: Path = None,
+                 fixed_agent_seeds: bool = False):
+        self.fixed_agent_seeds = fixed_agent_seeds
+        super().__init__(
+            zone_data_path, base_zone_data_path, base_matrices_path,
+            results_path, assignment_model, name, event_handler,
+            estimation_data_path)
 
     def _init_demand_model(self):
         log.info("Creating synthetic population")
@@ -514,7 +532,7 @@ class AgentModelSystem(ModelSystem):
             secondary destinations are calculated for all modes
         """
         log.info("Demand calculation started...")
-        random.seed(None)
+        self._seed_agent_choices()
         self.dm.car_use_model.calc_basic_prob()
         saved_pnr_impedance = {}
         for purpose in self.dm.tour_purposes:
@@ -604,6 +622,13 @@ class AgentModelSystem(ModelSystem):
         if is_last_iteration:
             self.event_handler.on_agent_model_results_calculated(previous_iter_impedance)
         log.info("Demand calculation completed")
+
+    def _seed_agent_choices(self):
+        if self.fixed_agent_seeds:
+            random.seed(zone_param.destination_choice_draw)
+            numpy.random.seed(zone_param.mode_choice_draw)
+        else:
+            random.seed(None)
 
     def _distribute_tours(self, mode, origs, sec_dest_tours, impedance):
         sec_dest_purpose = self.dm.purpose_dict["hoo"]

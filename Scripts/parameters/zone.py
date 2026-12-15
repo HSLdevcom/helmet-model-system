@@ -14,6 +14,12 @@ agent_demand_fraction = 1.0
 # None = different population for each run
 population_draw = 31
 
+# Seeds for agent choices when FIXED_AGENT_SEEDS is enabled. The Python stream
+# also covers car use, tour generation, and secondary destination choices.
+mode_choice_draw = 32
+destination_choice_draw = 33
+income_draw = 34
+
 # Age groups in zone data
 age_groups: List[Tuple[int, int]] = [ #changed to list for type checker
         (7, 17),

@@ -156,7 +156,7 @@ def main(args):
         model = AgentModelSystem(
             forecast_zonedata_path, base_zonedata_path, base_matrices_path,
             results_path, ass_model, args.scenario_name, event_handler, 
-            estimation_data_path)
+            estimation_data_path, fixed_agent_seeds=args.fixed_agent_seeds)
     else:
         model = ModelSystem(
             forecast_zonedata_path, base_zonedata_path, base_matrices_path,
@@ -403,6 +403,11 @@ if __name__ == "__main__":
         action="store_true",
         default=config.FAST_CONVERGE,
         help="Use 50/50 car impedance feedback until the normal convergence thresholds first pass, then verify with raw feedback."),
+    parser.add_argument(
+        "--fixed-agent-seeds",
+        action="store_true",
+        default=config.FIXED_AGENT_SEEDS,
+        help="Use fixed seeds for agent mode, destination, car use, and tour choices on every iteration."),
     parser.add_argument(
         "-t", "--use-fixed-transit-cost",
         action="store_true",

@@ -125,6 +125,14 @@ Using this flag runs only end assignment of base demand matrices.
 
 Using this flag runs agent simulations instead of aggregate model.
 
+For repeatable agent simulation choices, add `"FIXED_AGENT_SEEDS"` to
+`OPTIONAL_FLAGS`, or pass `--fixed-agent-seeds` on the command line. This uses
+the seed numbers in `parameters/zone.py` for mode choice and for the Python
+draws used by car use, tour generation, and destination choice. It also fixes
+the income draw used when exporting agent results. The population
+seed is controlled separately by `population_draw` in that file. With fixed
+inputs and the flag enabled, each iteration uses the same random streams.
+
 #### `DO_NOT_USE_EMME`
 
 Add this flag if you do not have the Emme license or wish to use the mock assignment.
