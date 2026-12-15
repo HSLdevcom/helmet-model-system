@@ -1,12 +1,13 @@
 from argparse import ArgumentTypeError
+import math
 import unittest, os, pandas
 from assignment.emme_bindings.mock_project import MockProject, MODE_TYPES
 from assignment.datatypes.transit_fare import TransitFareZoneSpecification
 from assignment.mock_assignment import MockAssignmentModel
 from datahandling.matrixdata import MatrixData
-from utils.validate_network import validate
+from utils.validate_network import validate, MIN_LINK_STRAIGHT_LINE_RATIO, MAX_LINK_STRAIGHT_LINE_RATIO
 # from utils.validate_loaded_network import validate_loaded
-from parameters.assignment import time_periods
+from parameters.assignment import time_periods, connector_link_types
 import parameters.zone as zone_param
 import copy
 
@@ -32,6 +33,15 @@ class EmmeAssignmentTest(unittest.TestCase):
         #ass_model = MockAssignmentModel(MatrixData(mock_result_path))
         network0 = context.modeller.emmebank.scenario(scenario_id).get_network()
         #ass_model.prepare_network(network = network0) #the number is the car cost per km
+        # The imported test network has historic length errors unrelated to these cases.
+        for link in network0.links():
+            straight_line_length = math.hypot(
+                link.j_node.x - link.i_node.x, link.j_node.y - link.i_node.y
+            ) / 1000
+            if link.type not in connector_link_types and straight_line_length > 0 and link.length != 0:
+                ratio = link.length / straight_line_length
+                if not MIN_LINK_STRAIGHT_LINE_RATIO <= ratio <= MAX_LINK_STRAIGHT_LINE_RATIO:
+                    link.length = straight_line_length
 
         #Mode check
         network1 = copy.deepcopy(network0)
@@ -69,6 +79,50 @@ class EmmeAssignmentTest(unittest.TestCase):
                   "link_type":142,
                   "link_length":0,
                   "errors": 1},
+                # Endpoint nodes are 1 km apart in the test helper.
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":142,
+                  "link_length":0.19,
+                  "errors": 1},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":142,
+                  "link_length":0.2,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":142,
+                  "link_length":20.0,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":142,
+                  "link_length":20.01,
+                  "errors": 1},
+                # Connector types are exempt from the straight-line ratio check.
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":98,
+                  "link_length":0.1,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":99,
+                  "link_length":25.0,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":84,
+                  "link_length":0.1,
+                  "errors": 0},
                 #Link check, link should not have type 100
                 {"node1_centroid":False,
                   "node2_centroid":False,
@@ -232,6 +286,8 @@ class EmmeAssignmentTest(unittest.TestCase):
         network = copy.deepcopy(network0)
         node1 = network.create_node(node1_id, node1_iscentroid)
         node2 = network.create_node(node2_id, node2_iscentroid)
+        node1.x, node1.y = 25497000, 6673000
+        node2.x, node2.y = 25498000, 6673000
         link = network.create_link(node1_id, node2_id, link_modes)
         #Check if link type equals 1
         link.type = link_type
