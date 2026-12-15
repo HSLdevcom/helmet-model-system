@@ -159,6 +159,6 @@ If set, pre-calculated transit costs are taken from the Results folder.
 ## Additional details
 
 **Run archive.** Each run replaces `Results/<scenario>/model-system-archive.zip`
-with the current model-system files and baseline and forecast inputs. EMME
+with the current model-system files and forecast inputs. Baseline data and EMME
 project files are excluded. The ZIP includes the run arguments in
 `manifest.json`. Use `--no-archive-run` to skip archiving.

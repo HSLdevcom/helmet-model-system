@@ -23,10 +23,13 @@ class ArchiveTest(unittest.TestCase):
             ignored = scripts / "tests" / "test_data" / "Results"
             ignored.mkdir(parents=True)
             (ignored / "generated.txt").write_text("old result", encoding="utf-8")
+            test_basedata = scripts / "tests" / "test_data" / "Base_input_data"
+            test_basedata.mkdir()
+            (test_basedata / "heavy.omx").write_text("matrix", encoding="utf-8")
             (repo / ".git").mkdir()
             (repo / ".git" / "config").write_text("git metadata", encoding="utf-8")
 
-            baseline = Path(temp_dir) / "baseline"
+            baseline = repo / "basedata"
             forecast = Path(temp_dir) / "forecast"
             baseline.mkdir()
             forecast.mkdir()
@@ -50,8 +53,14 @@ class ArchiveTest(unittest.TestCase):
             self.assertEqual(archive_path, previous_archive.resolve())
             with ZipFile(archive_path) as archive:
                 self.assertEqual(archive.read("model-system/Scripts/model.py").strip(), b"version = 1")
-                self.assertEqual(archive.read("inputs/baseline/base.csv"), b"base")
                 self.assertEqual(archive.read("inputs/forecast/forecast.csv"), b"forecast")
+                self.assertFalse(any(name.startswith("inputs/baseline/")
+                                     for name in archive.namelist()))
+                self.assertFalse(any(name.startswith("model-system/basedata/")
+                                     for name in archive.namelist()))
+                self.assertFalse(any(name.startswith(
+                    "model-system/Scripts/tests/test_data/Base_input_data/")
+                    for name in archive.namelist()))
                 self.assertIn("model-system/Scripts/removed.py", archive.namelist())
                 self.assertNotIn("inputs/emme/project.emp", archive.namelist())
                 self.assertNotIn("model-system/old-run.txt", archive.namelist())

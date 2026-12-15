@@ -99,7 +99,7 @@ def main(args):
 
     if getattr(args, "archive_run", True):
         archive_path = archive_run(args, Path(__file__).resolve().parent.parent)
-        log.info(f"Archived model system and inputs to {archive_path}")
+        log.info(f"Archived model system and forecast inputs to {archive_path}")
     
     estimation_data_path = None
     if args.export_estimation_data:
@@ -285,7 +285,7 @@ if __name__ == "__main__":
         dest="archive_run",
         action="store_false",
         default=True,
-        help="Skip the default archive of model code and inputs in the scenario results folder.",
+        help="Skip the default archive of model code and forecast inputs in the scenario results folder.",
     )
     # HELMET scenario metadata
     parser.add_argument(
