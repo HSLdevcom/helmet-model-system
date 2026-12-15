@@ -47,7 +47,7 @@ class ArchiveTest(unittest.TestCase):
                 archive.writestr("inputs/emme/project.emp", "old project")
 
             archive_path = archive_run(args, repo)
-            self.assertEqual(archive_path, repo / "Results" / "scenario" / ARCHIVE_NAME)
+            self.assertEqual(archive_path, previous_archive.resolve())
             with ZipFile(archive_path) as archive:
                 self.assertEqual(archive.read("model-system/Scripts/model.py").strip(), b"version = 1")
                 self.assertEqual(archive.read("inputs/baseline/base.csv"), b"base")
