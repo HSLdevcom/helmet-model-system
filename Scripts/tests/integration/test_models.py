@@ -104,6 +104,37 @@ class ModelTest(unittest.TestCase):
                     self.assertGreaterEqual(mode_shares[mode], lower)
                     self.assertLessEqual(mode_shares[mode], upper)
 
+    def test_agent_choices_repeat_with_fixed_seeds(self):
+        log.initialize(Config())
+        results_path = os.path.join(TEST_DATA_PATH, "Results")
+        zone_data_path = os.path.join(
+            TEST_DATA_PATH, "Scenario_input_data", "2030_test")
+        base_zone_data_path = os.path.join(
+            TEST_DATA_PATH, "Base_input_data", "2023_zonedata")
+        base_matrices_path = os.path.join(
+            TEST_DATA_PATH, "Base_input_data", "base_matrices")
+
+        def run_choices():
+            event_handler = EventHandler(strict_mode=True)
+            ass_model = MockAssignmentModel(MatrixData(
+                os.path.join(results_path, "test", "Matrices")))
+            model = AgentModelSystem(
+                zone_data_path, base_zone_data_path, base_matrices_path,
+                results_path, ass_model, "test", event_handler,
+                fixed_agent_seeds=True)
+            impedance = model.assign_base_demand()
+            model.run_iteration(impedance)
+            return [
+                (person.is_car_user, tuple(
+                    (tour.purpose_name, tour.mode, tour.dest, tour.sec_dest)
+                    for tour in person.tours))
+                for person in model.dm.population
+            ]
+
+        first = run_choices()
+        self.assertTrue(first)
+        self.assertEqual(first, run_choices())
+
     def _validate_impedances(self, impedances):
         self.assertIsNotNone(impedances)
         self.assertIs(type(impedances), dict)

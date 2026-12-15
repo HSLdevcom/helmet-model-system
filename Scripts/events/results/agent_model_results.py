@@ -38,7 +38,7 @@ class AgentModelResults(ModelSystemEventListener):
     def on_agent_model_results_calculated(self, previous_iter_impedance):
         random.seed(zone_param.population_draw)
         self.ms.dm.predict_income()
-        random.seed(None)
+        random.seed(zone_param.income_draw if self.ms.fixed_agent_seeds else None)
         fname0 = "agents"
         fname1 = "tours"
         # print person and tour attr to files

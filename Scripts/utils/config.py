@@ -66,6 +66,7 @@ class Config:
         self.STRICT_MODE = False
         self.FIXED_NETWORK = False
         self.FAST_CONVERGE = False
+        self.FIXED_AGENT_SEEDS = False
         self.SKIP_NETWORK_CONNECTIVITY_TEST = False
         for key in config.pop("OPTIONAL_FLAGS"):
             self.__dict__[key] = True
