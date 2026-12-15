@@ -147,3 +147,10 @@ If activated, these files will be deleted after the model run.
 #### `USE_FIXED_TRANSIT_COST`
 
 If set, pre-calculated transit costs are taken from the Results folder.
+
+## Additional details
+
+**Run archive.** Each run replaces `Results/<scenario>/model-system-archive.zip`
+with the current model-system files and baseline and forecast inputs. EMME
+project files are excluded. The ZIP includes the run arguments in
+`manifest.json`. Use `--no-archive-run` to skip archiving.
