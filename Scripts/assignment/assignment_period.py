@@ -776,7 +776,7 @@ class AssignmentPeriod(Period):
                                   + b["ctime"]*cumulative_time
                                   + b["cspeed"]*cumulative_speed)
                 # Estimated waiting time addition caused by headway deviation
-                segment["@wait_time_dev"] = headway_sd**2 / (2.0*line[headway_attr])
+                segment[param.extra_waiting_time["penalty"]] = headway_sd**2 / (2.0*line[headway_attr])
         self.event_handler.on_transit_wait_time_calculated(self, network)
         self.emme_scenario.publish_network(network)
 
