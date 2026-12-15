@@ -7,7 +7,7 @@ from assignment.mock_assignment import MockAssignmentModel
 from datahandling.matrixdata import MatrixData
 from utils.validate_network import validate, MIN_LINK_STRAIGHT_LINE_RATIO, MAX_LINK_STRAIGHT_LINE_RATIO
 # from utils.validate_loaded_network import validate_loaded
-from parameters.assignment import time_periods
+from parameters.assignment import time_periods, connector_link_types
 import parameters.zone as zone_param
 import copy
 
@@ -38,7 +38,7 @@ class EmmeAssignmentTest(unittest.TestCase):
             straight_line_length = math.hypot(
                 link.j_node.x - link.i_node.x, link.j_node.y - link.i_node.y
             ) / 1000
-            if straight_line_length > 0 and link.length != 0:
+            if link.type not in connector_link_types and straight_line_length > 0 and link.length != 0:
                 ratio = link.length / straight_line_length
                 if not MIN_LINK_STRAIGHT_LINE_RATIO <= ratio <= MAX_LINK_STRAIGHT_LINE_RATIO:
                     link.length = straight_line_length
@@ -84,26 +84,45 @@ class EmmeAssignmentTest(unittest.TestCase):
                   "node2_centroid":False,
                   "link_modes":"haf",
                   "link_type":142,
-                  "link_length":0.89,
+                  "link_length":0.19,
                   "errors": 1},
                 {"node1_centroid":False,
                   "node2_centroid":False,
                   "link_modes":"haf",
                   "link_type":142,
-                  "link_length":0.9,
+                  "link_length":0.2,
                   "errors": 0},
                 {"node1_centroid":False,
                   "node2_centroid":False,
                   "link_modes":"haf",
                   "link_type":142,
-                  "link_length":5.0,
+                  "link_length":20.0,
                   "errors": 0},
                 {"node1_centroid":False,
                   "node2_centroid":False,
                   "link_modes":"haf",
                   "link_type":142,
-                  "link_length":5.01,
+                  "link_length":20.01,
                   "errors": 1},
+                # Connector types are exempt from the straight-line ratio check.
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":98,
+                  "link_length":0.1,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":99,
+                  "link_length":25.0,
+                  "errors": 0},
+                {"node1_centroid":False,
+                  "node2_centroid":False,
+                  "link_modes":"haf",
+                  "link_type":84,
+                  "link_length":0.1,
+                  "errors": 0},
                 #Link check, link should not have type 100
                 {"node1_centroid":False,
                   "node2_centroid":False,

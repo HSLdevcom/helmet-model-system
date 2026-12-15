@@ -15,8 +15,8 @@ EMME_AUX_TRANSIT_MODE = "AUX_TRANSIT"
 EXTERNAL_RAILWAY_CENTROIDS = set(range(34300, 34400))
 MAX_BIKE_INFRASTRUCTURE_CLASS = 4
 MAX_LINK_LENGTH = 200 # km
-MIN_LINK_STRAIGHT_LINE_RATIO = 0.9
-MAX_LINK_STRAIGHT_LINE_RATIO = 5.0
+MIN_LINK_STRAIGHT_LINE_RATIO = 0.2
+MAX_LINK_STRAIGHT_LINE_RATIO = 20.0
 
 def validate(network, fares: transit_fare.TransitFareZoneSpecification|None=None):
     """Validate EMME network in terms of HELMET compatibility.
@@ -157,12 +157,12 @@ def validate_links(network):
             link.j_node.x - link.i_node.x,
             link.j_node.y - link.i_node.y,
         ) / 1000
-        if straight_line_length > 0 and link.length != 0:
+        if link.type not in param.connector_link_types and straight_line_length > 0 and link.length != 0:
             ratio = link.length / straight_line_length
             if not MIN_LINK_STRAIGHT_LINE_RATIO <= ratio <= MAX_LINK_STRAIGHT_LINE_RATIO:
                 msg = (f"Link {link.id} has length {link.length} km, which is {ratio:.0%} "
                        f"of the {straight_line_length:.3f} km straight-line distance between its nodes. "
-                       "Expected 90%-500%.")
+                       "Expected 20%-2000%.")
                 log.warn(msg)
                 errors += 1
         if linktype == 1:
