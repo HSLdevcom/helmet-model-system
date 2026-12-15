@@ -227,7 +227,7 @@ def main(args):
         log.info(log_header(f" Demand model convergence: Max gap: {gap['max_gap']:.5f}, Relative gap: {gap['rel_gap']:.5f} "))
         i += 1
     
-    if not log_extra["status"]["converged"]:
+    if iterations > 0 and not log_extra["status"]["converged"]:
         log.warn("Model has not converged")
 
     event_handler.on_simulation_complete()
