@@ -126,48 +126,30 @@ class AssignmentPeriod(Period):
         self._set_emmebank_matrices(matrices, iteration=="last")
         if iteration=="init":
             self._assign_pedestrians()
-            self._set_bike_vdfs()
-            self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
-            self._set_car_and_transit_vdfs()
-            if not self._separate_emme_scenarios:
-                self._calc_background_traffic()
-            self._assign_cars(param.stopping_criteria_coarse)
+            self._assign_road_modes(param.stopping_criteria_coarse,
+                                    update_background=not self._separate_emme_scenarios)
             self._calc_extra_wait_time()
             self._assign_congested_transit() if param.always_congested else self._assign_transit()
         elif iteration==0:
-            self._set_bike_vdfs()
-            self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
-            self._set_car_and_transit_vdfs()
-            if not self._separate_emme_scenarios:
-                self._calc_background_traffic()
-            self._assign_cars(param.stopping_criteria_coarse)
+            self._assign_road_modes(param.stopping_criteria_coarse,
+                                    update_background=not self._separate_emme_scenarios)
             self._calc_extra_wait_time()
             self._assign_congested_transit() if param.always_congested else self._assign_transit()
         elif iteration==1:
-            self._set_bike_vdfs()
-            self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
-            self._set_car_and_transit_vdfs()
-            if not self._separate_emme_scenarios:
-                self._calc_background_traffic()
-            self._assign_cars(param.stopping_criteria_coarse)
+            self._assign_road_modes(param.stopping_criteria_coarse,
+                                    update_background=not self._separate_emme_scenarios)
             self._calc_extra_wait_time()
             self._assign_congested_transit() if param.always_congested else self._assign_transit()
         elif isinstance(iteration, int) and iteration>1:
-            self._set_bike_vdfs()
-            self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
-            self._set_car_and_transit_vdfs()
-            if not self._separate_emme_scenarios:
-                self._calc_background_traffic(include_trucks=True)
-            self._assign_cars(
-                param.stopping_criteria_coarse, lightweight=True)
+            self._assign_road_modes(param.stopping_criteria_coarse,
+                                    lightweight=True,
+                                    update_background=not self._separate_emme_scenarios,
+                                    include_trucks=True)
             self._calc_extra_wait_time()
             self._assign_congested_transit() if param.always_congested else self._assign_transit()
         elif iteration=="last":
-            self._set_bike_vdfs()
-            self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
-            self._set_car_and_transit_vdfs()
-            self._calc_background_traffic()
-            self._assign_cars(param.stopping_criteria_fine)
+            self._assign_road_modes(param.stopping_criteria_fine,
+                                    update_background=True)
             self._calc_boarding_penalties(is_last_iteration=True)
             self._calc_extra_wait_time()
             self._assign_congested_transit()
@@ -197,6 +179,19 @@ class AssignmentPeriod(Period):
                 mtxs["cost"][ass_cl] += self.dist_unit_cost * mtxs["dist"][ass_cl]
         self.event_handler.on_assignment_complete(self, iteration, matrices, mtxs, self.emme_scenario)
         return mtxs
+
+    def _assign_road_modes(self, stopping_criteria, lightweight=False,
+                           update_background=False, include_trucks=False):
+        """Use current car flows for cycling, then leave final car results in Emme."""
+        self._set_bike_volume_parameters()
+        self._set_car_and_transit_vdfs()
+        if update_background:
+            self._calc_background_traffic(include_trucks=include_trucks)
+        self._assign_cars(stopping_criteria, lightweight=lightweight)
+        self._set_bike_vdfs()
+        self._assign_bikes(self.emme_matrices["bike"]["dist"], "all")
+        self._set_car_and_transit_vdfs()
+        self._assign_cars(stopping_criteria, lightweight=lightweight)
 
     def calc_transit_cost(self, 
                           fares: TransitFareZoneSpecification, 
@@ -395,13 +390,7 @@ class AssignmentPeriod(Period):
     def _set_bike_vdfs(self):
         log.info("Sets bike functions for scenario {}".format(
             self.emme_scenario.id))
-        # Create time period specific extra function parameters for bike assignment
-        # TODO: create a combined extra atrribute and use a single extra function parameter
-        self.emme_project.create_extra_function_parameters(el2=self.extra('car_work'), 
-                                                           el3=self.extra('car_leisure'), 
-                                                           el4=self.extra('van'),
-                                                           el5=self.extra('truck'),
-                                                           el6=self.extra('trailer_truck'))
+        self._set_bike_volume_parameters()
         network = self.emme_scenario.get_network()
         main_mode = network.mode(param.main_mode)
         bike_mode = network.mode(param.bike_mode)
@@ -430,6 +419,15 @@ class AssignmentPeriod(Period):
                 link.volume_delay_func = 98     
         self.event_handler.on_bike_vdfs_set(self, network)
         self.emme_scenario.publish_network(network)    
+
+    def _set_bike_volume_parameters(self):
+        # Create time period specific extra function parameters for bike assignment
+        # TODO: create a combined extra atrribute and use a single extra function parameter
+        self.emme_project.create_extra_function_parameters(el2=self.extra('car_work'),
+                                                           el3=self.extra('car_leisure'),
+                                                           el4=self.extra('van'),
+                                                           el5=self.extra('truck'),
+                                                           el6=self.extra('trailer_truck'))
 
     def _set_emmebank_matrices(self, 
                                matrices: Dict[str,numpy.ndarray], 
