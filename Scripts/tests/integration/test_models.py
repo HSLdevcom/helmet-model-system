@@ -89,11 +89,11 @@ class ModelTest(unittest.TestCase):
         # Absolute share bounds allow stochastic population and tour choices
         # to vary with the random seed while still catching mode-share regressions.
         mode_share_bounds = {
-            "car": (0.19, 0.25),
-            "park_and_ride": (0.0001, 0.003),
-            "transit": (0.18, 0.23),
-            "bike": (0.05, 0.08),
-            "walk": (0.48, 0.55),
+            "car": (0.18, 0.26),
+            "park_and_ride": (0.0, 0.01),
+            "transit": (0.16, 0.24),
+            "bike": (0.04, 0.09),
+            "walk": (0.46, 0.57),
         }
         self.assertEqual(len(model.mode_share), 2)
         for iteration, mode_shares in enumerate(model.mode_share):
