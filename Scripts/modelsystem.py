@@ -1,7 +1,9 @@
 from pathlib import Path
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 import os
+import shutil
 from typing import Any, Dict, List, Union, cast
 import numpy
 import pandas
@@ -91,6 +93,11 @@ class ModelSystem:
         self.resultmatrices = MatrixData(
             os.path.join(results_path, name, "Matrices"))
         self.resultdata = ResultsData(os.path.join(results_path, name))
+        forecast_path = Path(zone_data_path)
+        shutil.copytree(
+            forecast_path,
+            Path(self.resultdata.path) / "inputs" / forecast_path.name,
+            dirs_exist_ok=True)
 
         self.dm = self._init_demand_model()
         self.fm = FreightModel(
@@ -269,6 +276,8 @@ class ModelSystem:
                 self.event_handler.on_time_period_assigned("last", ap, impedance[tp], tp, impedance)
         if is_end_assignment:
             self.ass_model.aggregate_results(self.resultdata)
+        elif zone_param.calibrate_noise_population_factors:
+            self.ass_model.aggregate_noise_volumes()
         gap = self.dtm.init_demand_and_get_gaps()
         self.event_handler.on_base_demand_assigned(impedance)
         if is_end_assignment:
@@ -559,18 +568,16 @@ class AgentModelSystem(ModelSystem):
         bounds = next(iter(purpose.sources)).bounds
         modes = purpose.modes if param.always_congested or is_last_iteration else ["car"]
         for mode in modes:
-            threads = []
-            for i in range(nr_threads):
-                origs = range(i, bounds.stop - bounds.start, nr_threads)
-                thread = threading.Thread(
-                    target=self._distribute_tours,
-                    args=(
-                        mode, origs, sec_dest_tours[mode],
-                        purpose_impedance[mode]))
-                threads.append(thread)
-                thread.start()
-            for thread in threads:
-                thread.join()
+            with ThreadPoolExecutor(max_workers=nr_threads) as executor:
+                futures = [
+                    executor.submit(
+                        self._distribute_tours, mode,
+                        range(i, bounds.stop - bounds.start, nr_threads),
+                        sec_dest_tours[mode], purpose_impedance[mode])
+                    for i in range(nr_threads)
+                ]
+                for future in futures:
+                    future.result()
         for purpose in self.dm.tour_purposes:
             #None for demand, because agent-based models work differently
             self.event_handler.on_purpose_demand_calculated(purpose, None, estimation_mode=estimation_mode) 
