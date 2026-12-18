@@ -1,5 +1,6 @@
 from sys import gettrace
 import importlib.util
+import inspect
 from utils import log
 from pathlib import Path
 from events.model_system_event_listener import ModelSystemEventListener
@@ -63,15 +64,28 @@ class EventHandler(ModelSystemEventListener):
         if strict_mode:
             def method(*args, **kwargs):
                 for listener in self.listeners:
-                    getattr(listener, method_name)(*args, **kwargs)
+                    self._invoke_listener(listener, method_name, *args, **kwargs)
         else:
             def method(*args, **kwargs):
                 for listener in self.listeners:
                     try:
-                        getattr(listener, method_name)(*args, **kwargs)
+                        self._invoke_listener(listener, method_name, *args, **kwargs)
                     except Exception as e:
                         if gettrace() is not None:
                             # Re-raise exception if debugger is attached
                             raise e
                         log.error(f"Error in {listener.__class__.__name__}.{method_name}: {e}")
         return method
+
+    @staticmethod
+    def _invoke_listener(listener, method_name, *args, **kwargs):
+        callback = getattr(listener, method_name)
+        if method_name == "on_daily_results_aggregated" and len(args) == 3 and not kwargs:
+            # Forecast validation listeners may still use the older
+            # (assignment_model, day_network) event signature.
+            try:
+                inspect.signature(callback).bind(*args)
+            except TypeError:
+                inspect.signature(callback).bind(*args[:2])
+                return callback(*args[:2])
+        return callback(*args, **kwargs)

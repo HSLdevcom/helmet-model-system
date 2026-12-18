@@ -360,6 +360,8 @@ def scatter_plot(x: str = 'expected',
                  show_diagonal: bool = True,
                  discrete_colors: bool = False) -> Callable[[pd.DataFrame], str]:
     def _scatter_plot(df: pd.DataFrame) -> str:
+        if df.empty:
+            return "No validation data available."
         try:
             import plotly.express as px
             import plotly.graph_objects as go
@@ -411,6 +413,8 @@ def bar_plot(x: str = 'id',
         y = [y]
 
     def _bar_plot(df: pd.DataFrame) -> str:
+        if df.empty:
+            return "No validation data available."
         try:
             import plotly.graph_objects as go
             import plotly.express as px

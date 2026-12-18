@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from utils.validation import Validation
     from assignment.emme_assignment import EmmeAssignmentModel, AssignmentModel
     from models.logit import AccessibilityModel
-    from models.linear import CarDensityModel
+    from models.car_density import CarDensityModel
 
 class ModelSystemEventListener(ABC):
    

@@ -2,7 +2,7 @@ import os
 import sys
 import json
 import logging
-import logging.handlers
+from datetime import datetime
 
 
 # Wrapper on top of standard Python logging interface so we can easily configure
@@ -13,10 +13,16 @@ import logging.handlers
 #   - EMME 
 
 filename = None
+_file_handler = None
 
 def initialize(args):
     # JSON logger for communicating with UI
     logger = logging.getLogger()
+    global _file_handler
+    if _file_handler is not None:
+        logger.removeHandler(_file_handler)
+        _file_handler.close()
+        _file_handler = None
     numeric_level = getattr(logging, args.log_level, 20)
     if args.log_format == 'JSON':
         jsonFormat = logging.Formatter('%(json)s')
@@ -30,20 +36,29 @@ def initialize(args):
             level=numeric_level, stream=sys.stdout, 
             format='%(asctime)s [%(levelname)s] %(message)s',
             datefmt='%Y-%m-%d %H:%M:%S',)
-    # Rotating file logger
+    # Keep one log file per model run.
     file = args.scenario_name + ".log"
     result_dir = os.path.join(args.results_path, args.scenario_name)
     if not os.path.exists(result_dir):
         os.makedirs(result_dir)
     global filename
     filename = os.path.join(result_dir, file)
+    if os.path.exists(filename):
+        timestamp = datetime.fromtimestamp(os.path.getmtime(filename)).strftime(
+            "%Y-%m-%d_%H-%M")
+        archive_base = os.path.join(result_dir, f"{args.scenario_name}_{timestamp}")
+        archive = archive_base + ".log"
+        number = 2
+        while os.path.exists(archive):
+            archive = f"{archive_base}_{number}.log"
+            number += 1
+        os.rename(filename, archive)
     fileFormat = logging.Formatter(
         '%(asctime)s [%(levelname)s] %(message)s', '%Y-%m-%d %H:%M:%S')
-    fileHandler = logging.handlers.TimedRotatingFileHandler(
-        filename, when='H', interval=10, backupCount=7)
-    fileHandler.setFormatter(fileFormat)
-    fileHandler.setLevel(numeric_level)
-    logger.addHandler(fileHandler)
+    _file_handler = logging.FileHandler(filename)
+    _file_handler.setFormatter(fileFormat)
+    _file_handler.setLevel(numeric_level)
+    logger.addHandler(_file_handler)
     logger.setLevel(logging.DEBUG) # this has to match the lowest for different levels to work?
 
 def debug(msg, *args, **kwargs):

@@ -3,7 +3,7 @@ import pandas
 import unittest
 import parameters
 from datahandling.zonedata import BaseZoneData
-from models.linear import CarDensityModel
+from models.car_density import CarDensityModel
 from datahandling.resultdata import ResultsData
 import os
 

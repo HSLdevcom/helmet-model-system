@@ -7,7 +7,7 @@ from datatypes.purpose import TourPurpose
 from datatypes.tour import Tour
 from datatypes.zone import Zone
 from models.car_use import CarUseModel
-from models.linear import IncomeModel
+from models.income import IncomeModel
 from models.tour_combinations import TourCombinationModel
 
 
@@ -25,7 +25,7 @@ class Person:
         Model used to create tours
     car_use_model : models.logit.CarUseModel
         Model used to decide if car user
-    income_model : models.linear.IncomeModel
+    income_model : models.income.IncomeModel
     """
 
     id_counter = 0

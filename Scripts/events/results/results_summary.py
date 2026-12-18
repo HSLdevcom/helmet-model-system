@@ -38,6 +38,7 @@ class ResultSummary(ModelSystemEventListener):
     
     def on_population_segments_created(self, dm: 'DemandModel'):
         self.zdata = self.ms.zdata_forecast
+        self.demand_calculated = True
     
     def on_calc_accessibility(self, impedance, model):
 
@@ -125,6 +126,9 @@ class ResultSummary(ModelSystemEventListener):
             self.ms.resultdata.print_line(
                 "{}:\t{:1.0f}".format(ass_class, kms[ass_class]),
                 "result_summary")
+
+        if not getattr(self, "demand_calculated", False):
+            return
 
         #Accessibility measures 
         logsum = 0

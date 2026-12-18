@@ -113,7 +113,7 @@ class AccessibilityResults(ModelSystemEventListener):
         self.ms.resultdata.print_data(purpose.model.zone_data._values[purpose.name], "accessibility.txt", purpose.name)
     
     def on_iteration_complete(self, iteration, impedance, gap):
-        if iteration == "last":
+        if iteration == "last" and hasattr(self, "dm"):
             logsum = 0
             sust_logsum = 0
             car_logsum = 0

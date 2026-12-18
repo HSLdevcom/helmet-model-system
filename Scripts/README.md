@@ -125,6 +125,14 @@ Using this flag runs only end assignment of base demand matrices.
 
 Using this flag runs agent simulations instead of aggregate model.
 
+For repeatable agent simulation choices, add `"FIXED_AGENT_SEEDS"` to
+`OPTIONAL_FLAGS`, or pass `--fixed-agent-seeds` on the command line. This uses
+the seed numbers in `parameters/zone.py` for mode choice and for the Python
+draws used by car use, tour generation, and destination choice. It also fixes
+the income draw used when exporting agent results. The population
+seed is controlled separately by `population_draw` in that file. With fixed
+inputs and the flag enabled, each iteration uses the same random streams.
+
 #### `DO_NOT_USE_EMME`
 
 Add this flag if you do not have the Emme license or wish to use the mock assignment.
@@ -147,3 +155,10 @@ If activated, these files will be deleted after the model run.
 #### `USE_FIXED_TRANSIT_COST`
 
 If set, pre-calculated transit costs are taken from the Results folder.
+
+## Additional details
+
+**Run archive.** Each run replaces `Results/<scenario>/model-system-archive.zip`
+with the current model-system files and forecast inputs. Baseline data and EMME
+project files are excluded. The ZIP includes the run arguments in
+`manifest.json`. Use `--no-archive-run` to skip archiving.
