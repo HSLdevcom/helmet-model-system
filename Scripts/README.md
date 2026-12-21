@@ -54,6 +54,9 @@ EMME scenario ID of the network.
 
 First matrix ID within EMME project (.emp).
 Used only if `SAVE_MATRICES_IN_EMME` is set to `true`.
+Parking time is stored in destination matrices that follow the same period
+blocks: `md1` when matrices are reused, or `md11`, `md21` and `md31` for
+the three saved periods when `FIRST_MATRIX_ID` is 100.
 
 ### `BASELINE_DATA_PATH`
 
